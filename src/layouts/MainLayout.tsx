@@ -4,7 +4,6 @@ import Sidebar from '../components/Sidebar';
 import NotificationBell from '../components/notifications/NotificationBell';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { SubscriptionBanner } from '../components/subscription';
 
 
 interface MainLayoutProps {
@@ -102,9 +101,6 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, currentPath, onNaviga
               </div>
            </div>
         </header>
-
-        {/* Subscription Banner - visible to all org users */}
-        <SubscriptionBanner onUpgradeClick={() => handleNavigate('upgrade')} userRole={user.role} onExitDemo={handleLogout} />
 
         {/* Content */}
         <div id="main-content" className="flex-1 p-6 md:p-12 w-full pb-28 md:pb-12 overflow-x-hidden">
