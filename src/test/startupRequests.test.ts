@@ -30,10 +30,14 @@ describe('app start stays light on slow phones', () => {
     expect(hook).toContain('if (!hadController || reloadedRef.current) return');
   });
 
-  it('keeps taps on the static hero from reloading the page', () => {
+  it('starts with a loading status and opens login without public registration', () => {
     const html = read('index.html');
-    expect(html).toContain('e.preventDefault()');
-    expect(html).toContain('window.__heroIntent');
+    const app = read('src/App.tsx');
+    expect(html).toMatch(/<div id="root">\s*<p role="status">/);
+    expect(html).not.toContain('window.__heroIntent');
+    expect(app).toMatch(/if\s*\(!user\)\s*return\s*<Login\b/);
+    expect(app).not.toMatch(/LandingPage|RegisterOrganization/);
+    expect(read('src/pages/Login.tsx')).not.toContain('onRegisterClick');
   });
 
   it('loads no unused CDN modules', () => {
