@@ -471,6 +471,11 @@ Deno.serve(async (req: Request) => {
     });
   }
 
+  // Internal deployment: registration stays closed unless an operator
+  // explicitly nominates the initial administrator on the server.
+  const bootstrapEmail = Deno.env.get('OPENHR_BOOTSTRAP_EMAIL')?.trim().toLowerCase();
+  if (!bootstrapEmail) return jsonError(403, 'Organization registration is closed.');
+
   // Service-role client — bypasses RLS for admin setup operations
   const supabase = createClient(
     Deno.env.get('SUPABASE_URL')!,
@@ -481,6 +486,9 @@ Deno.serve(async (req: Request) => {
     // Parse multipart FormData
     const formData = await req.formData();
     if (formData.get('step')?.toString() === 'start') {
+      if (String(formData.get('email') ?? '').trim().toLowerCase() !== bootstrapEmail) {
+        return jsonError(403, 'Organization registration is closed.');
+      }
       return await handleStart(supabase, req, formData);
     }
 
@@ -502,6 +510,7 @@ Deno.serve(async (req: Request) => {
     }
     const userId = authUser.id;
     const email  = authUser.email.toLowerCase();
+    if (email !== bootstrapEmail) return jsonError(403, 'Organization registration is closed.');
 
     // ── Validate ──────────────────────────────────────────────────────────
     if (!orgName || !adminName || !password) {
