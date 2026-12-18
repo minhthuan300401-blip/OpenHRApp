@@ -16,7 +16,7 @@ declare global {
 }
 
 import React, { useState, useEffect } from 'react';
-import { Mail, Lock, ArrowRight, AlertCircle, RefreshCw, Eye, EyeOff, Download, X, Share, MoreVertical, RotateCcw, Building2, Send, Home, CheckCircle2 } from 'lucide-react';
+import { Mail, Lock, ArrowRight, AlertCircle, RefreshCw, Eye, EyeOff, Download, X, Share, MoreVertical, RotateCcw, Send, CheckCircle2 } from 'lucide-react';
 import { hrService } from '../services/hrService';
 import { authService } from '../services/auth.service';
 import { isSupabaseConfigured } from '../services/supabase';
@@ -24,8 +24,6 @@ import { useToast } from '../context/ToastContext';
 
 interface LoginProps {
   onLoginSuccess: (user: any) => void;
-  onRegisterClick: () => void;
-  onBackToLanding?: () => void;
   initError?: string;
 }
 
@@ -52,7 +50,7 @@ const BrandLogo = () => (
   </div>
 );
 
-const Login: React.FC<LoginProps> = ({ onLoginSuccess, onRegisterClick, onBackToLanding, initError }) => {
+const Login: React.FC<LoginProps> = ({ onLoginSuccess, initError }) => {
   const { showToast } = useToast();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -521,25 +519,6 @@ const Login: React.FC<LoginProps> = ({ onLoginSuccess, onRegisterClick, onBackTo
                 >
                   Forgot Password?
                 </button>
-
-                <button
-                  type="button"
-                  onClick={onRegisterClick}
-                  className="w-full py-3 bg-slate-50 text-slate-600 border border-slate-200 rounded-xl font-semibold text-[10px] uppercase tracking-widest hover:bg-white hover:border-slate-300 transition-all flex items-center justify-center gap-2"
-                >
-                  <Building2 size={14} /> Register New Organization
-                </button>
-
-                {/* Back to Home */}
-                {onBackToLanding && (
-                  <button
-                    type="button"
-                    onClick={onBackToLanding}
-                    className="w-full py-2.5 text-slate-400 text-[10px] font-semibold uppercase tracking-widest hover:text-primary transition-colors flex items-center justify-center gap-2"
-                  >
-                    <Home size={12} /> Back to Home
-                  </button>
-                )}
 
                 {/* Utils Row: Install & Reset */}
                 <div className="flex justify-center items-center gap-4 pt-4 border-t border-slate-50">
