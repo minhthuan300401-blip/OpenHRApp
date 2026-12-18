@@ -44,7 +44,6 @@ const Reports = lazyWithReload(() => import('./pages/Reports'));
 const Organization = lazyWithReload(() => import('./pages/Organization'));
 const SuperAdmin = lazyWithReload(() => import('./pages/SuperAdmin'));
 const Outreach = lazyWithReload(() => import('./pages/Outreach'));
-const Upgrade = lazyWithReload(() => import('./pages/Upgrade'));
 const PerformanceReview = lazyWithReload(() => import('./pages/PerformanceReview'));
 const Announcements = lazyWithReload(() => import('./pages/Announcements'));
 const AdminNotifications = lazyWithReload(() => import('./pages/AdminNotifications'));
@@ -58,50 +57,6 @@ const suspenseFallback = (
   </div>
 );
 
-// Parse features route from pathname
-const parseFeaturesRoute = (pathname: string) => {
-  if (pathname === '/features' || pathname === '/features/') {
-    return { type: 'list' as const };
-  }
-  const match = pathname.match(/^\/features\/(.+)$/);
-  if (match && match[1]) {
-    return { type: 'detail' as const, slug: match[1] };
-  }
-  return null;
-};
-
-// Parse changelog route from pathname
-const parseChangelogRoute = (pathname: string) => {
-  if (pathname === '/changelog' || pathname === '/changelog/') {
-    return true;
-  }
-  return false;
-};
-
-// Parse blog route from pathname
-const parseBlogRoute = (pathname: string) => {
-  if (pathname === '/blog' || pathname === '/blog/') {
-    return { type: 'list' as const };
-  }
-  const match = pathname.match(/^\/blog\/(.+)$/);
-  if (match && match[1]) {
-    return { type: 'post' as const, slug: match[1] };
-  }
-  return null;
-};
-
-// Parse tutorial route from pathname
-const parseTutorialRoute = (pathname: string) => {
-  if (pathname === '/how-to-use' || pathname === '/how-to-use/') {
-    return { type: 'list' as const };
-  }
-  const match = pathname.match(/^\/how-to-use\/(.+)$/);
-  if (match && match[1]) {
-    return { type: 'single' as const, slug: match[1] };
-  }
-  return null;
-};
-
 const AppContent: React.FC = () => {
   const { user, isLoading, isConfigured, setConfigured, login, logout } = useAuth();
   const { subscription, isLoading: isSubscriptionLoading } = useSubscription();
@@ -111,52 +66,23 @@ const AppContent: React.FC = () => {
   // Public Pages State
   const [verificationToken, setVerificationToken] = useState<string | null>(null);
   const [showPasswordReset, setShowPasswordReset] = useState(false);
-  const [blogRoute, setBlogRoute] = useState<{ type: 'list' | 'post'; slug?: string } | null>(() => {
-    return parseBlogRoute(window.location.pathname);
-  });
-  const [tutorialRoute, setTutorialRoute] = useState<{ type: 'list' | 'single'; slug?: string } | null>(() => {
-    return parseTutorialRoute(window.location.pathname);
-  });
-  const [policyRoute, setPolicyRoute] = useState<'privacy' | 'terms' | 'pricing' | 'refund' | null>(() => {
+  const [policyRoute, setPolicyRoute] = useState<'privacy' | 'terms' | 'refund' | null>(() => {
     const path = window.location.pathname;
     if (path === '/privacy' || path === '/privacy/') return 'privacy';
     if (path === '/terms' || path === '/terms/') return 'terms';
-    if (path === '/pricing' || path === '/pricing/') return 'pricing';
     if (path === '/refund' || path === '/refund/') return 'refund';
     return null;
-  });
-  const [featuresRoute, setFeaturesRoute] = useState<{ type: 'list' | 'detail'; slug?: string } | null>(() => {
-    return parseFeaturesRoute(window.location.pathname);
-  });
-  const [changelogRoute, setChangelogRoute] = useState<boolean>(() => {
-    return parseChangelogRoute(window.location.pathname);
-  });
-  const [aboutRoute, setAboutRoute] = useState<boolean>(() => {
-    const path = window.location.pathname;
-    return path === '/about' || path === '/about/';
-  });
-  const [contactRoute, setContactRoute] = useState<boolean>(() => {
-    const path = window.location.pathname;
-    return path === '/contact' || path === '/contact/';
   });
   const [is404, setIs404] = useState<boolean>(() => {
     const path = window.location.pathname;
     const hash = window.location.hash;
     const search = window.location.search;
-    const knownPaths = ['/', '/privacy', '/privacy/', '/terms', '/terms/', '/features', '/features/', '/changelog', '/changelog/', '/about', '/about/', '/contact', '/contact/', '/pricing', '/pricing/', '/refund', '/refund/', '/_/', '/_'];
+    const knownPaths = ['/', '/privacy', '/privacy/', '/terms', '/terms/', '/refund', '/refund/', '/_/', '/_'];
 
     // Don't show 404 if URL contains a verification token
     if (new URLSearchParams(search).has('token')) return false;
     if (hash.includes('token=')) return false;
     if (hash.includes('/auth/confirm-verification/')) return false;
-
-    // Don't show 404 for blog/tutorial/features/changelog/about clean URL routes
-    if (parseBlogRoute(path)) return false;
-    if (parseTutorialRoute(path)) return false;
-    if (parseFeaturesRoute(path)) return false;
-    if (parseChangelogRoute(path)) return false;
-    if (path === '/about' || path === '/about/') return false;
-    if (path === '/contact' || path === '/contact/') return false;
 
     // Don't show 404 for hash-based routes (legacy compat)
     if (hash && hash !== '#' && hash !== '#/') return false;
@@ -192,7 +118,7 @@ const AppContent: React.FC = () => {
   // Check URL for verification token on mount
   useEffect(() => {
     // Skip if on a recognized route
-    if (policyRoute || blogRoute || tutorialRoute || featuresRoute || changelogRoute) return;
+    if (policyRoute) return;
 
     let token: string | null = null;
 
@@ -251,37 +177,6 @@ const AppContent: React.FC = () => {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Legacy hash redirect: redirect old #/blog and #/how-to-use URLs to clean paths
-  useEffect(() => {
-    const handleHashChange = () => {
-      const hash = window.location.hash;
-
-      // Redirect legacy hash blog routes to clean URLs
-      if (hash === '#/blog' || hash === '#/blog/') {
-        navigateTo('/blog');
-        return;
-      }
-      const blogMatch = hash.match(/^#\/blog\/(.+)$/);
-      if (blogMatch && blogMatch[1]) {
-        navigateTo(`/blog/${blogMatch[1]}`);
-        return;
-      }
-
-      // Redirect legacy hash tutorial routes to clean URLs
-      if (hash === '#/how-to-use' || hash === '#/how-to-use/') {
-        navigateTo('/how-to-use');
-        return;
-      }
-      const tutorialMatch = hash.match(/^#\/how-to-use\/(.+)$/);
-      if (tutorialMatch && tutorialMatch[1]) {
-        navigateTo(`/how-to-use/${tutorialMatch[1]}`);
-        return;
-      }
-    };
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
-  }, []);
-
   // Deep link: listen for hash changes (back/forward, direct URL navigation, bookmarks)
   useEffect(() => {
     const handleDeepLinkHashChange = () => {
@@ -311,69 +206,18 @@ const AppContent: React.FC = () => {
       const path = window.location.pathname;
       const hash = window.location.hash;
       const search = window.location.search;
-      const knownPaths = ['/', '/privacy', '/privacy/', '/terms', '/terms/', '/features', '/features/', '/changelog', '/changelog/', '/about', '/about/', '/contact', '/contact/', '/pricing', '/pricing/', '/refund', '/refund/', '/_/', '/_'];
+      const knownPaths = ['/', '/privacy', '/privacy/', '/terms', '/terms/', '/refund', '/refund/', '/_/', '/_'];
 
       // Never show 404 for verification tokens or hash-based routes
       const hasToken = new URLSearchParams(search).has('token') || hash.includes('token=') || hash.includes('/auth/confirm-verification/');
       const hasHashRoute = hash && hash !== '#' && hash !== '#/';
 
-      const clearAll = () => { setPolicyRoute(null); setBlogRoute(null); setTutorialRoute(null); setFeaturesRoute(null); setChangelogRoute(false); setAboutRoute(false); setContactRoute(false); };
+      const clearAll = () => setPolicyRoute(null);
 
       // Clean up /_/ path (PocketBase admin path leaked into verification URLs)
       if (path === '/_/' || path === '/_') {
         window.history.replaceState(null, '', '/' + search + hash);
         clearAll();
-        setIs404(false);
-        return;
-      }
-
-      // Check changelog route
-      if (parseChangelogRoute(path)) {
-        clearAll();
-        setChangelogRoute(true);
-        setIs404(false);
-        return;
-      }
-
-      // Check about route (must be before features since it's a separate path)
-      if (path === '/about' || path === '/about/') {
-        clearAll();
-        setAboutRoute(true);
-        setIs404(false);
-        return;
-      }
-
-      // Check contact route (separate path, same reasoning as /about)
-      if (path === '/contact' || path === '/contact/') {
-        clearAll();
-        setContactRoute(true);
-        setIs404(false);
-        return;
-      }
-
-      // Check features routes (must be before blog/tutorial since /features/slug is a pattern)
-      const featuresMatch = parseFeaturesRoute(path);
-      if (featuresMatch) {
-        clearAll();
-        setFeaturesRoute(featuresMatch);
-        setIs404(false);
-        return;
-      }
-
-      // Check blog routes
-      const blogMatch = parseBlogRoute(path);
-      if (blogMatch) {
-        clearAll();
-        setBlogRoute(blogMatch);
-        setIs404(false);
-        return;
-      }
-
-      // Check tutorial routes
-      const tutorialMatch = parseTutorialRoute(path);
-      if (tutorialMatch) {
-        clearAll();
-        setTutorialRoute(tutorialMatch);
         setIs404(false);
         return;
       }
@@ -386,10 +230,6 @@ const AppContent: React.FC = () => {
       } else if (path === '/terms' || path === '/terms/') {
         clearAll();
         setPolicyRoute('terms');
-        setIs404(false);
-      } else if (path === '/pricing' || path === '/pricing/') {
-        clearAll();
-        setPolicyRoute('pricing');
         setIs404(false);
       } else if (path === '/refund' || path === '/refund/') {
         clearAll();
@@ -509,11 +349,6 @@ const AppContent: React.FC = () => {
     switch (currentPath) {
       case 'dashboard': return <Dashboard user={user} onNavigate={handleNavigate} />;
       case 'super-admin': return <SuperAdmin user={user} onNavigate={handleNavigate} />;
-      case 'upgrade':
-        if (user.role === 'ADMIN' || user.role === 'HR') {
-          return <Upgrade onBack={() => handleNavigate('dashboard')} />;
-        }
-        return <Dashboard user={user} onNavigate={handleNavigate} />;
       case 'profile': return <Settings user={user} onBack={() => handleNavigate('dashboard')} />;
       case 'employees': return <EmployeeDirectory user={user} selectedEmployeeId={navParams?.selectedEmployeeId} />;
       case 'attendance':
