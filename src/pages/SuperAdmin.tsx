@@ -2,18 +2,12 @@ import React, { useState, useEffect } from 'react';
 import {
   Building2, Users, Plus, Edit, Trash2, Eye, RefreshCw, X, Save,
   TrendingUp, Clock, AlertTriangle, CheckCircle2, UserCheck, Shield,
-  CreditCard, Monitor, HardDrive, FileText, Star, Share2, BookOpen, Bell, HelpCircle, Send, ScrollText, ShieldAlert, Sparkles
+  HardDrive, Bell, HelpCircle, Send, ScrollText, ShieldAlert, Sparkles
 } from 'lucide-react';
 import { superAdminService } from '../services/superadmin.service';
 import { SUPERADMIN_OPEN_ORG_KEY } from '../utils/outreach';
-import { upgradeService } from '../services/upgrade.service';
-import { Organization, Employee, PlatformStats, User, UpgradeRequest } from '../types';
-import AdManagement from '../components/superadmin/AdManagement';
+import { Organization, Employee, PlatformStats, User } from '../types';
 import StorageManagement from '../components/superadmin/StorageManagement';
-import BlogManagement from '../components/superadmin/BlogManagement';
-import TutorialManagement from '../components/superadmin/TutorialManagement';
-import ShowcaseManagement from '../components/superadmin/ShowcaseManagement';
-import SocialLinksManagement from '../components/superadmin/SocialLinksManagement';
 import NotificationRetention from '../components/superadmin/NotificationRetention';
 import GuideLinksManagement from '../components/superadmin/GuideLinksManagement';
 import PushBroadcast from '../components/superadmin/PushBroadcast';
@@ -27,7 +21,7 @@ interface SuperAdminProps {
 }
 
 type ViewMode = 'list' | 'create' | 'edit' | 'users';
-type TabMode = 'organizations' | 'requests' | 'hygiene' | 'audit' | 'ai-email' | 'ads' | 'storage' | 'notifications' | 'broadcast' | 'blog' | 'tutorials' | 'guides' | 'showcase' | 'social';
+type TabMode = 'organizations' | 'hygiene' | 'audit' | 'ai-email' | 'storage' | 'notifications' | 'broadcast' | 'guides';
 
 const SuperAdmin: React.FC<SuperAdminProps> = () => {
   const [activeTab, setActiveTab] = useState<TabMode>('organizations');
@@ -38,10 +32,6 @@ const SuperAdmin: React.FC<SuperAdminProps> = () => {
   const [selectedOrg, setSelectedOrg] = useState<Organization | null>(null);
   const [orgUsers, setOrgUsers] = useState<Employee[]>([]);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-
-  // Upgrade requests state
-  const [upgradeRequests, setUpgradeRequests] = useState<UpgradeRequest[]>([]);
-  const [requestsFilter, setRequestsFilter] = useState<'PENDING' | 'APPROVED' | 'REJECTED' | ''>('PENDING');
 
   // Form state
   const [formData, setFormData] = useState({
@@ -57,8 +47,6 @@ const SuperAdmin: React.FC<SuperAdminProps> = () => {
 
   useEffect(() => {
     loadData();
-    // Also load upgrade requests count for badge
-    loadUpgradeRequests();
   }, []);
 
   const loadData = async () => {
@@ -75,29 +63,6 @@ const SuperAdmin: React.FC<SuperAdminProps> = () => {
     try { openId = sessionStorage.getItem(SUPERADMIN_OPEN_ORG_KEY); sessionStorage.removeItem(SUPERADMIN_OPEN_ORG_KEY); } catch { /* storage blocked */ }
     const target = openId && orgsData.find((o) => o.id === openId);
     if (target) openEditMode(target);
-  };
-
-  const loadUpgradeRequests = async () => {
-    const requests = await upgradeService.getAllRequests(requestsFilter);
-    setUpgradeRequests(requests);
-  };
-
-  useEffect(() => {
-    if (activeTab === 'requests') {
-      loadUpgradeRequests();
-    }
-  }, [activeTab, requestsFilter]);
-
-  const handleProcessRequest = async (requestId: string, action: 'APPROVED' | 'REJECTED', notes?: string, days?: number) => {
-    setIsLoading(true);
-    const result = await upgradeService.processRequest(requestId, action, notes, days);
-    if (result.success) {
-      setMessage({ type: 'success', text: result.message });
-      await loadUpgradeRequests();
-    } else {
-      setMessage({ type: 'error', text: result.message });
-    }
-    setIsLoading(false);
   };
 
   const handleCreateOrg = async () => {
@@ -315,19 +280,6 @@ const SuperAdmin: React.FC<SuperAdminProps> = () => {
               <Building2 size={16} className="shrink-0" /> <span className="hidden sm:inline">Orgs</span>
             </button>
             <button
-              onClick={() => setActiveTab('requests')}
-              className={`py-3 px-1 sm:px-4 rounded-lg font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-1 sm:gap-2 relative ${
-                activeTab === 'requests' ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              <CreditCard size={16} className="shrink-0" /> <span className="hidden sm:inline">Upgrades</span>
-              {upgradeRequests.filter(r => r.status === 'PENDING').length > 0 && (
-                <span className="absolute -top-1 -right-1 sm:static w-5 h-5 sm:w-auto sm:h-auto px-1 sm:px-2 py-0.5 bg-red-500 text-white text-[10px] sm:text-xs rounded-full flex items-center justify-center">
-                  {upgradeRequests.filter(r => r.status === 'PENDING').length}
-                </span>
-              )}
-            </button>
-            <button
               onClick={() => setActiveTab('hygiene')}
               className={`py-3 px-1 sm:px-4 rounded-lg font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-1 sm:gap-2 relative ${
                 activeTab === 'hygiene' ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-700'
@@ -350,14 +302,6 @@ const SuperAdmin: React.FC<SuperAdminProps> = () => {
               }`}
             >
               <Sparkles size={16} className="shrink-0" /> <span className="hidden sm:inline">Email</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('ads')}
-              className={`py-3 px-1 sm:px-4 rounded-lg font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-1 sm:gap-2 ${
-                activeTab === 'ads' ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              <Monitor size={16} className="shrink-0" /> <span className="hidden sm:inline">Ads</span>
             </button>
             <button
               onClick={() => setActiveTab('storage')}
@@ -391,44 +335,12 @@ const SuperAdmin: React.FC<SuperAdminProps> = () => {
           <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1 px-1">Content</p>
           <div className="grid grid-cols-5 gap-1 sm:gap-2 p-1 bg-slate-100 rounded-xl">
             <button
-              onClick={() => setActiveTab('blog')}
-              className={`py-3 px-1 sm:px-4 rounded-lg font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-1 sm:gap-2 ${
-                activeTab === 'blog' ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              <FileText size={16} className="shrink-0" /> <span className="hidden sm:inline">Blog</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('tutorials')}
-              className={`py-3 px-1 sm:px-4 rounded-lg font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-1 sm:gap-2 ${
-                activeTab === 'tutorials' ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              <BookOpen size={16} className="shrink-0" /> <span className="hidden sm:inline">Tutorials</span>
-            </button>
-            <button
               onClick={() => setActiveTab('guides')}
               className={`py-3 px-1 sm:px-4 rounded-lg font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-1 sm:gap-2 ${
                 activeTab === 'guides' ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-700'
               }`}
             >
               <HelpCircle size={16} className="shrink-0" /> <span className="hidden sm:inline">Guides</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('showcase')}
-              className={`py-3 px-1 sm:px-4 rounded-lg font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-1 sm:gap-2 ${
-                activeTab === 'showcase' ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              <Star size={16} className="shrink-0" /> <span className="hidden sm:inline">Showcase</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('social')}
-              className={`py-3 px-1 sm:px-4 rounded-lg font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-1 sm:gap-2 ${
-                activeTab === 'social' ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              <Share2 size={16} className="shrink-0" /> <span className="hidden sm:inline">Social</span>
             </button>
           </div>
         </div>
@@ -449,95 +361,6 @@ const SuperAdmin: React.FC<SuperAdminProps> = () => {
         <AuditLog organizations={organizations} />
       )}
 
-      {/* Upgrade Requests Tab */}
-      {activeTab === 'requests' && (
-        <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xl font-bold text-slate-900">Upgrade Requests</h3>
-            <div className="flex gap-2">
-              {['PENDING', 'APPROVED', 'REJECTED', ''].map(filter => (
-                <button
-                  key={filter || 'all'}
-                  onClick={() => setRequestsFilter(filter as any)}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                    requestsFilter === filter
-                      ? 'bg-primary text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  {filter || 'All'}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {isLoading ? (
-            <div className="text-center py-12 text-slate-400">Loading...</div>
-          ) : upgradeRequests.length === 0 ? (
-            <div className="text-center py-12 bg-white rounded-2xl border border-slate-100">
-              <CreditCard size={48} className="mx-auto text-slate-300 mb-4" />
-              <p className="text-slate-500 font-medium">No upgrade requests found</p>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {upgradeRequests.map(req => (
-                <div key={req.id} className="bg-white rounded-2xl border border-slate-100 p-6">
-                  <div className="flex items-start justify-between mb-4">
-                    <div>
-                      <h4 className="font-bold text-slate-900">{req.organizationName}</h4>
-                      <p className="text-sm text-slate-500">
-                        {req.requestType === 'DONATION' && `Donation: $${req.donationAmount} (${req.donationTier})`}
-                        {req.requestType === 'TRIAL_EXTENSION' && `Extension: ${req.extensionDays} days`}
-                        {req.requestType === 'AD_SUPPORTED' && 'Ad-Supported Mode'}
-                      </p>
-                      {req.donationReference && (
-                        <p className="text-xs text-slate-400 mt-1">Ref: {req.donationReference}</p>
-                      )}
-                      {req.extensionReason && (
-                        <p className="text-xs text-slate-400 mt-1">Reason: {req.extensionReason}</p>
-                      )}
-                    </div>
-                    <span className={`px-3 py-1 rounded-full text-xs font-bold ${
-                      req.status === 'PENDING' ? 'bg-amber-100 text-amber-700' :
-                      req.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-700' :
-                      'bg-red-100 text-red-700'
-                    }`}>
-                      {req.status}
-                    </span>
-                  </div>
-
-                  {req.status === 'PENDING' && (
-                    <div className="flex gap-2 pt-4 border-t border-slate-100">
-                      <button
-                        onClick={() => handleProcessRequest(req.id, 'APPROVED')}
-                        className="flex-1 py-2 bg-primary text-white rounded-xl font-bold text-sm hover:bg-primary-hover transition-all"
-                      >
-                        Approve
-                      </button>
-                      <button
-                        onClick={() => handleProcessRequest(req.id, 'REJECTED')}
-                        className="flex-1 py-2 bg-red-100 text-red-700 rounded-xl font-bold text-sm hover:bg-red-200 transition-all"
-                      >
-                        Reject
-                      </button>
-                    </div>
-                  )}
-
-                  <p className="text-xs text-slate-400 mt-3">
-                    Submitted: {new Date(req.created || '').toLocaleString()}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Ad Management Tab */}
-      {activeTab === 'ads' && (
-        <AdManagement onMessage={setMessage} />
-      )}
-
       {/* Storage Management Tab */}
       {activeTab === 'storage' && (
         <StorageManagement onMessage={setMessage} />
@@ -555,29 +378,9 @@ const SuperAdmin: React.FC<SuperAdminProps> = () => {
         <PushBroadcast onMessage={setMessage} />
       )}
 
-      {/* Blog Management Tab */}
-      {activeTab === 'blog' && (
-        <BlogManagement onMessage={setMessage} />
-      )}
-
-      {/* Tutorial Management Tab */}
-      {activeTab === 'tutorials' && (
-        <TutorialManagement onMessage={setMessage} />
-      )}
-
       {/* Guide Links Management Tab */}
       {activeTab === 'guides' && (
         <GuideLinksManagement onMessage={setMessage} />
-      )}
-
-      {/* Showcase Management Tab */}
-      {activeTab === 'showcase' && (
-        <ShowcaseManagement onMessage={setMessage} />
-      )}
-
-      {/* Social Links Management Tab */}
-      {activeTab === 'social' && (
-        <SocialLinksManagement onMessage={setMessage} />
       )}
 
 
