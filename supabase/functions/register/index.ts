@@ -294,7 +294,7 @@ async function sendSuperAdminRegistrationEmail(
     return;
   }
 
-  const FROM_EMAIL = 'OpenHRApp <noreply@openhrapp.com>';
+  const FROM_EMAIL = Deno.env.get('OPENHR_FROM_EMAIL')?.trim() || '';
 
   // Filter to super admins who have an email in their profile.
   // We use profiles.email directly (backfilled by migration 0013 + handle_new_user trigger)
@@ -369,7 +369,7 @@ async function sendVerificationCodeEmail(email: string, code: string): Promise<b
       method: 'POST',
       headers: { 'Authorization': `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: 'OpenHRApp <noreply@openhrapp.com>',
+        from: Deno.env.get('OPENHR_FROM_EMAIL')?.trim() || '',
         to: [email],
         subject: `${code} is your OpenHRApp verification code`,
         html,
@@ -474,7 +474,7 @@ Deno.serve(async (req: Request) => {
   // Internal deployment: registration stays closed unless an operator
   // explicitly nominates the initial administrator on the server.
   const bootstrapEmail = Deno.env.get('OPENHR_BOOTSTRAP_EMAIL')?.trim().toLowerCase();
-  if (!bootstrapEmail) return jsonError(403, 'Organization registration is closed.');
+  if (!bootstrapEmail || !Deno.env.get('OPENHR_FROM_EMAIL')?.trim()) return jsonError(403, 'Organization registration is closed.');
 
   // Service-role client — bypasses RLS for admin setup operations
   const supabase = createClient(
